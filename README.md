@@ -2,7 +2,9 @@
 
 MarketScope researches companies and presents the evidence behind its findings. Enter a company name and, if you know it, the official website to help identify the right company.
 
-[Open the hosted dashboard](https://marketscope-4owi.onrender.com)
+[Open the hosted dashboard](https://marketscope-4owi.onrender.com) · [View the fictional sample report](https://marketscope-4owi.onrender.com/?preview=1)
+
+The sample opens without API keys or provider calls. Try the KPI evidence, source library, and HTML or JSON downloads.
 
 ## What the dashboard shows
 
@@ -22,7 +24,7 @@ docker build -t marketscope .
 docker run --rm -p 127.0.0.1:8000:8000 marketscope
 ```
 
-Open the [local dashboard](http://127.0.0.1:8000). Live analysis defaults to disabled. In this mode, the dashboard and health endpoint work without API keys.
+Open the [local dashboard](http://127.0.0.1:8000) and choose **View sample report** to explore the interface. Live analysis defaults to disabled. In this mode, the dashboard and health endpoint work without API keys.
 
 For local live research, copy `.env.example` to `.env` and set your own OpenAI and Tavily keys. Stop the first container before starting the live one on the same port.
 

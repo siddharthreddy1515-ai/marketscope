@@ -48,6 +48,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 
 const [pagePath, analysisStatus, errorKind] = process.argv.slice(2);
+const preview = errorKind === 'sample_preview';
 const page = fs.readFileSync(pagePath, 'utf8');
 
 const script = page.match(
@@ -112,6 +113,7 @@ for (const id of [
   'loader',
   'output',
   'demoLabel',
+  'sampleLink',
   'downloadReportButton',
   'downloadEvidenceButton'
 ]) {
@@ -145,7 +147,7 @@ const context = vm.createContext({
   URL,
   URLSearchParams,
   Blob,
-  location: { search: '' },
+  location: { search: preview ? '?preview=1' : '' },
   setTimeout: () => {},
 
   fetch: async () => {
@@ -170,6 +172,29 @@ const context = vm.createContext({
 });
 
 vm.runInContext(script[1], context);
+
+if (preview) {
+  const descendants = node => [node, ...node.children.flatMap(child => child.children ? descendants(child) : [child])];
+  const rendered = descendants(nodes.output);
+  assert.equal(fetchCalls, 0);
+  assert.equal(nodes.companyInput.value, '', 'Sample must not populate the live search form');
+  assert.equal(nodes.demoLabel.style.display, 'block');
+  assert.equal(nodes.sampleLink.href, '?');
+  assert.deepEqual(rendered.filter(node => node.className === 'metric-value').map(node => node.textContent),
+    ['Analytics dashboards', '2', '3 pages', 'Summit Metrics']);
+  assert.ok(rendered.some(node => node.textContent === 'Summit Metrics'));
+  assert.ok(rendered.some(node => node.tag === 'blockquote' && node.textContent.includes('customer support center')));
+  const snapshot = descendants(rendered.find(node => node.id === 'company-snapshot'));
+  assert.equal(snapshot.filter(node => node.className === 'snapshot-text').length, 1);
+  assert.ok(snapshot.some(node => node.tag === 'a' && node.href === 'https://example.com/sample/products'));
+  assert.equal(nodes.downloadReportButton.disabled, false);
+  assert.equal(nodes.downloadEvidenceButton.disabled, false);
+  const previewHtml = vm.runInContext('buildReportHtml(latestReportData, latestReportIsDemo)', context);
+  assert.ok(previewHtml.includes('fictional ExampleCo data'));
+  assert.ok(previewHtml.includes('https://example.org/sample/expansion'));
+  assert.ok(previewHtml.includes('automated alerts'));
+  process.exit(0);
+}
 
 // Button starts disabled.
 assert.equal(
@@ -852,6 +877,10 @@ def test_malformed_analysis_keeps_collected_sources_visible():
 
 def test_timed_out_analysis_keeps_collected_sources_visible():
     run_export_runtime_check("complete", "timed_out_with_sources")
+
+
+def test_fictional_sample_renders_structured_evidence_without_providers():
+    run_export_runtime_check("complete", "sample_preview")
 
 
 def run_export_runtime_check(analysis_status, error_kind):

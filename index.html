@@ -71,12 +71,14 @@
     }
     .search button:hover:not(:disabled) { background: #8addff; }
     .search button:disabled, .export-actions button:disabled { opacity: .55; cursor: default; }
-    .export-actions { display: flex; flex-wrap: wrap; gap: 7px; justify-content: flex-end; margin-bottom: 10px; }
-    .export-actions button {
+    .report-actions, .export-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .report-actions { justify-content: space-between; margin-bottom: 10px; }
+    .sample-link { min-height: 33px; display: inline-flex; align-items: center; padding-inline: 11px; text-decoration: none; }
+    .sample-link, .export-actions button {
       min-height: 33px; padding: 5px 11px; border: 1px solid #385477; border-radius: 7px;
       background: #162b46; color: #c5e8ff; font-size: 12px; font-weight: 650;
     }
-    .export-actions button:hover:not(:disabled) { background: #21436a; border-color: var(--sky); }
+    .sample-link:hover, .export-actions button:hover:not(:disabled) { background: #21436a; border-color: var(--sky); }
     .build-marker { display: block; color: var(--muted); font-size: 10px; margin-top: 18px; }
     #loader, .demo-label, .error-box {
       border: 1px solid #625030; border-radius: 10px; padding: 10px 13px;
@@ -269,7 +271,6 @@
       .search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
       #companyInput { grid-column: 1 / -1; }
       .search button { padding-inline: 12px; }
-      .export-actions { justify-content: flex-start; }
       .panel-head { padding-inline: 10px; }
       .source-chip, details > summary { min-height: 24px; }
     }
@@ -323,22 +324,16 @@
       </button>
     </form>
 
-    <div class="export-actions">
-      <button
-        type="button"
-        id="downloadReportButton"
-        disabled
-      >
-        Download source brief
-      </button>
-      <button type="button" id="downloadEvidenceButton" disabled>
-        Download evidence JSON
-      </button>
+    <div class="report-actions">
+      <a id="sampleLink" class="sample-link" href="?preview=1">View sample report</a>
+      <div class="export-actions">
+        <button type="button" id="downloadReportButton" disabled>Download source brief</button>
+        <button type="button" id="downloadEvidenceButton" disabled>Download evidence JSON</button>
+      </div>
     </div>
 
     <div id="demoLabel" class="demo-label">
-      Preview mode — fictional ExampleCo sample data.
-      No Tavily or GPT-4o request was made.
+      Sample report for ExampleCo. The company, events, and source excerpts are fictional.
     </div>
 
     <div id="loader" role="status" aria-live="polite">
@@ -1197,11 +1192,16 @@
       const section = panel("Executive Snapshot", "▣");
       section.id = "company-snapshot";
       const content = add(section, "div", "panel-content");
+      const lead = leadSource && sourceNoteText(leadSource);
+      const useOfferingAsOverview = !overview && offering && (!lead ||
+        checkedCompanyQuotes(offering, data).some(quote => quote.url === leadSource.url && quote.quote.trim() === lead));
       if (overview) {
         renderSnapshotFact(content, data, overview);
-      } else if (leadSource) {
+      } else if (useOfferingAsOverview) {
+        renderSnapshotFact(content, data, offering);
+      } else if (lead) {
         add(content, "p", "snapshot-label", "From the sources");
-        add(content, "p", "snapshot-text source-preview", sourceNoteText(leadSource));
+        add(content, "p", "snapshot-text source-preview", lead);
         appendSourceLinks(add(content, "div", "source-row snapshot-evidence"), [leadSource]);
       } else if (observations.length) {
         const categories = [...new Set(observations.map(item => item.category).filter(category => CATEGORIES.includes(category)))];
@@ -1212,7 +1212,7 @@
       } else {
         add(content, "p", "snapshot-text", "The selected evidence is insufficient for a company overview.");
       }
-      if (offering) {
+      if (offering && !useOfferingAsOverview) {
         const products = add(content, "div", "snapshot-offering");
         add(products, "h3", "snapshot-label", "Products and services");
         renderSnapshotFact(products, data, offering);
@@ -2070,129 +2070,68 @@ ${brief.contextCards.length || (Array.isArray(data.context_warnings) && data.con
     // Fictional ExampleCo preview
     // ============================================
 
-    if (
-      new URLSearchParams(
-        location.search
-      ).get("preview") === "1"
-    ) {
-      input.value = "ExampleCo";
-      websiteInput.value = "";
+    if (new URLSearchParams(location.search).get("preview") === "1") {
+      const sampleLink = document.getElementById("sampleLink");
+      sampleLink.href = "?";
+      sampleLink.textContent = "Back to company search";
 
-      const s1 = {
-        title: "Fictional partnership announcement",
-        url: "https://example.com/demo-partnership"
+      const profile = {
+        title: "ExampleCo product overview", url: "https://example.com/sample/products",
+        content: "Products: Analytics dashboards, scheduled reports"
       };
-
-      const s2 = {
-        title: "Fictional product announcement",
-        url: "https://example.com/demo-product"
+      const release = {
+        title: "ExampleCo release notes", url: "https://example.com/sample/alerts",
+        content: "On November 3, 2026, ExampleCo introduced automated alerts for unusual changes in sales.",
+        published_at: "2026-11-03"
       };
-
-      const s3 = {
-        title: "Fictional integration announcement",
-        url: "https://example.com/demo-integration"
+      const expansion = {
+        title: "Sample software bulletin", url: "https://example.org/sample/expansion",
+        content: "On October 14, 2026, ExampleCo opened a customer support center in Dublin.",
+        published_at: "2026-10-15"
       };
+      const comparison = {
+        title: "Sample software buyer guide", url: "https://example.net/sample/alternatives",
+        content: "ExampleCo competes with Summit Metrics in small-business analytics dashboards."
+      };
+      const sources = [profile, release, expansion];
+      const sampleEvidence = (source, sourceId, sourceHash) => ({
+        title: source.title, url: source.url, quote: source.content, source_id: sourceId,
+        evidence_id: `${sourceId}-${sourceHash}-0-${source.content.length}`
+      });
 
       render({
         company_name: "ExampleCo",
+        official_domain: "example.com",
         status: "completed",
-
-        report:
-          "Fictional ExampleCo announced analytics partnerships and a reporting dashboard. This is preview data, not real research.",
-
+        analysis_format: "evidence_ids_v2",
+        analysis_status: "complete",
+        analysis_window: {start: "2026-08-22", end: "2026-11-20"},
         research_attempts: 0,
-
-        source_stats: {
-          returned: 3,
-          accepted: 3,
-          discarded: 0
-        },
-
-        research_warnings: [
-          "Preview data only; no live research was performed."
-        ],
-
-        executive_summary: {
-          text:
-            "In this fictional example, ExampleCo announced partnerships and introduced a reporting product. These developments do not establish market leadership or business impact.",
-          sources: [s1, s2, s3]
-        },
-
+        source_stats: {returned: 3, accepted: 3, discarded: 0},
+        research_warnings: ["Preview data only. No live research was performed."],
+        context_items: [{
+          event: "Products and services", text: profile.content, sources: [profile],
+          evidence: [sampleEvidence(profile, "S1", "2b9235df2c1eb8c3")]
+        }],
         insight_items: [
           {
-            category: "M&A / Partnerships",
-            text:
-              "Fictional ExampleCo announced an analytics integration partnership with Northstar Labs.",
-            sources: [s1]
+            category: "Product & Innovation", text: release.content, sources: [release],
+            evidence: [sampleEvidence(release, "S2", "a03dcd4b2666fa96")]
           },
           {
-            category: "Product & Innovation",
-            text:
-              "Fictional ExampleCo introduced a reporting dashboard.",
-            sources: [s2]
-          },
-          {
-            category: "M&A / Partnerships",
-            text:
-              "Fictional ExampleCo announced a data integration partnership with Harbor Data.",
-            sources: [s3]
+            category: "Market Expansion", text: expansion.content, sources: [expansion],
+            evidence: [sampleEvidence(expansion, "S3", "572b8cd4f058368d")]
           }
         ],
-
-        competitors: [
-          {
-            name: "Summit Metrics",
-            overlap:
-              "In this fictional example, both companies provide analytics dashboards for small businesses.",
-            sources: [
-              {
-                title: "Fictional analytics market comparison",
-                url: "https://example.com/demo-competitor-1"
-              }
-            ]
-          },
-          {
-            name: "Pioneer BI",
-            overlap:
-              "In this fictional example, both companies offer customer reporting tools.",
-            sources: [
-              {
-                title: "Fictional reporting software comparison",
-                url: "https://example.com/demo-competitor-2"
-              }
-            ]
-          }
-        ],
-
-        sentiment_distribution: {
-          positive: 0,
-          neutral: 3,
-          negative: 0,
-          assessed: 3,
-          unassessed: 0,
-          total_sources: 3
-        },
-
-        source_sentiments: [
-          { source_id: "S1", label: "neutral", ...s1 },
-          { source_id: "S2", label: "neutral", ...s2 },
-          { source_id: "S3", label: "neutral", ...s3 }
-        ],
-
-        sources: [
-          {
-            ...s1,
-            published_at: "2026-09-15"
-          },
-          {
-            ...s2,
-            published_at: "2026-09-21"
-          },
-          {
-            ...s3,
-            published_at: "2026-10-03"
-          }
-        ]
+        competitors: [{
+          name: "Summit Metrics", sources: [comparison],
+          evidence: [sampleEvidence(comparison, "C1", "9a27fd3332d6c95d")]
+        }],
+        comparison_sources: [comparison],
+        source_sentiments: sources.map((source, index) => ({
+          source_id: `S${index + 1}`, label: "neutral", url: source.url
+        })),
+        sources
       }, true);
     }
   </script>
