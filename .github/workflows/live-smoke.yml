@@ -30,4 +30,4 @@ jobs:
         FULL_EVAL: "false"
         
       run: |
-        python -m pytest -q test_agent.py -s
+        python -m pytest -q evaluation/test_agent.py -s

@@ -3,11 +3,12 @@ import os
 import sys
 import argparse
 import asyncio
+from pathlib import Path
 import pandas as pd
 from evidently import Report
 from evidently.presets import DataDriftPreset
 from workflow import run_workflow
-from companies import COMPANIES
+from evaluation.companies import COMPANIES
 
 DRIFT_SHARE_THRESHOLD = 0.5
 CACHE_FILE = "current_reports.csv"
@@ -60,11 +61,12 @@ def main():
     args = parser.parse_args()
 
     print("Loading baseline data...")
-    if not os.path.exists("baseline_reports.csv"):
-        print("Error: baseline_reports.csv not found. Run build_baseline.py first.")
+    baseline = Path(__file__).with_name("baseline_reports.csv")
+    if not baseline.is_file():
+        print("Error: baseline_reports.csv not found. Run python -m evaluation.build_baseline first.")
         sys.exit(2)
 
-    baseline_df = pd.read_csv("baseline_reports.csv")
+    baseline_df = pd.read_csv(baseline)
     current_df = asyncio.run(generate_current_reports(args.refresh))
     
     if args.simulate_drift:

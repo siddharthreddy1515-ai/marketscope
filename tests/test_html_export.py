@@ -9,7 +9,7 @@ import subprocess
 import pytest
 
 
-INDEX = Path(__file__).with_name("index.html")
+INDEX = Path(__file__).resolve().parents[1] / "index.html"
 
 
 class ExportButtonParser(HTMLParser):

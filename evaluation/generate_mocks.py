@@ -4,7 +4,7 @@ import json
 import asyncio
 from dotenv import load_dotenv
 from langchain_tavily import TavilySearch
-from companies import COMPANIES
+from evaluation.companies import COMPANIES
 from workflow import build_query, mock_path
 
 load_dotenv()

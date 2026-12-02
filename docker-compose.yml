@@ -11,7 +11,7 @@ services:
   mlflow:
     build:
       context: .
-      dockerfile: Dockerfile.mlflow
+      dockerfile: evaluation/Dockerfile.mlflow
     ports:
       - "8080:5000"
     volumes:

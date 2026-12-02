@@ -49,9 +49,20 @@ Click **Analyze** to run Tavily searches and GPT-4o analysis. Those calls can in
 
 The API and dashboard are in [`main.py`](main.py) and [`index.html`](index.html). Research runs in [`workflow.py`](workflow.py), with evidence handling in [`analysis_contract.py`](analysis_contract.py) and routing rules in [`research_policy.py`](research_policy.py).
 
+## Repository layout
+
+| Folder | Contents |
+| --- | --- |
+| [`tests/`](tests/) | Offline application and dashboard regression tests |
+| [`mocks/`](mocks/) | Saved Tavily fixtures used in mock mode |
+| [`evaluation/`](evaluation/) | Optional evaluation scripts, drift baseline, and MLflow Dockerfile |
+| [`docs/`](docs/) | Engineering notes, including the V2 presentation integration |
+
 ## Checks and deployment
 
-GitHub Actions runs pytest with saved fixtures and placeholder credentials on pull requests to `main`. CI also builds the Docker image and checks the dashboard, health endpoint, and disabled analysis route with external networking turned off. The live provider evaluation is a separate, manually triggered workflow. [CI workflow](.github/workflows/ci.yml) · [Live smoke workflow](.github/workflows/live-smoke.yml)
+From the repository root, `python -m pytest -q -rs` collects the offline suite in `tests/`. GitHub Actions runs it on pull requests to `main` with saved fixtures and placeholder credentials. CI also builds the Docker image and checks startup with external networking turned off. [CI workflow](.github/workflows/ci.yml)
+
+Run optional evaluation scripts from the repository root as modules, such as `python -m evaluation.evidently_monitor`. The scripts and the existing manual evaluation workflow can use paid providers. [Manual evaluation workflow](.github/workflows/live-smoke.yml)
 
 The hosted service uses the root [`Dockerfile`](Dockerfile). Verify `/health` and load the dashboard after deployment. Both checks can run without starting an analysis.
 

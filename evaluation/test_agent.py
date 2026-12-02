@@ -5,7 +5,7 @@ import pytest
 from dotenv import load_dotenv
 from deepeval.metrics import AnswerRelevancyMetric, FaithfulnessMetric
 from deepeval.test_case import LLMTestCase
-from companies import COMPANIES as ALL_COMPANIES
+from evaluation.companies import COMPANIES as ALL_COMPANIES
 from workflow import run_workflow
 
 load_dotenv()

@@ -1,8 +1,9 @@
 # build_baseline.py
 import os
 import asyncio
+from pathlib import Path
 import pandas as pd
-from companies import COMPANIES
+from evaluation.companies import COMPANIES
 from workflow import run_workflow
 
 async def main():
@@ -19,8 +20,9 @@ async def main():
         })
         
     df = pd.DataFrame(results)
-    df.to_csv("baseline_reports.csv", index=False)
-    print(f"✅ Saved {len(df)} baseline reports to baseline_reports.csv")
+    baseline = Path(__file__).with_name("baseline_reports.csv")
+    df.to_csv(baseline, index=False)
+    print(f"✅ Saved {len(df)} baseline reports to {baseline}")
 
 if __name__ == "__main__":
     asyncio.run(main())
